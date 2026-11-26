@@ -1,0 +1,178 @@
+<!doctype html>
+<!-- Source scene for ../banner.png (1280x400). Render from the repo root with
+     node assets/readme/scene/render.js (headless Chromium, prefers-reduced-motion).
+     The manifold is the live page's own scene: this file imports ../../../scene-3d.js
+     and the vendored three.js 0.160.0, then reframes the camera for a wide sheet and
+     draws drawing-style callouts at the scene's own label anchors. Every number on
+     the sheet is read from the scene's tag elements (the model defaults the tests
+     check), nothing is typed by hand. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HEFP banner</title>
+<style>
+@font-face{font-family:"Inter"; font-weight:100 900; src:url("fonts/inter-latin.woff2") format("woff2");}
+@font-face{font-family:"JetBrains Mono"; font-weight:100 800; src:url("fonts/jetbrains-mono-latin.woff2") format("woff2");}
+html,body{margin:0; background:#0B0B0C;}
+body{width:1280px; height:400px; overflow:hidden; position:relative; color:#fff; font-family:"Inter",system-ui,sans-serif; -webkit-font-smoothing:antialiased;}
+#host{position:absolute; inset:0;
+  background:
+    radial-gradient(42% 70% at 66% 50%, rgba(255,120,30,0.09) 0%, rgba(255,120,30,0) 100%),
+    radial-gradient(30% 30% at 62% 100%, rgba(198,244,50,0.06) 0%, rgba(198,244,50,0) 100%),
+    #0B0B0C;}
+canvas{position:absolute; inset:0; width:100%; height:100%;}
+.viewer-tags{display:none;}
+/* drawing sheet border with zone ticks */
+.sheet{position:absolute; inset:14px; border:1px solid rgba(255,255,255,0.14); pointer-events:none;}
+.sheet i{position:absolute; background:rgba(255,255,255,0.14);}
+.copy{position:absolute; left:44px; top:40px; width:420px;}
+.kicker{font-family:"JetBrains Mono",monospace; font-size:12.5px; letter-spacing:0.12em; text-transform:uppercase; color:#C6F432; font-weight:700; margin:0 0 14px; display:flex; align-items:center; gap:12px;}
+.kicker::before{content:""; width:26px; height:2px; background:#C6F432;}
+h1{font-size:58px; line-height:1; letter-spacing:-0.03em; font-weight:700; margin:0 0 14px;}
+.sub{font-size:17px; color:#A3A3A6; margin:0 0 22px; line-height:1.4; width:360px;}
+.cmd{font-family:"JetBrains Mono",monospace; font-size:14px; color:#A3A3A6; margin:0; display:flex; gap:14px; align-items:center;}
+.cmd b{color:#fff; font-weight:500; background:#141415; border:1px solid #2A2A2D; border-radius:3px; padding:5px 10px;}
+/* overlay: leaders and tags */
+.ov{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible;}
+.ov line, .ov polyline{stroke:rgba(255,255,255,0.62); stroke-width:1; fill:none;}
+.ov circle{fill:#0B0B0C; stroke:#C6F432; stroke-width:1.5;}
+.tag{position:absolute; font-family:"JetBrains Mono",monospace; font-size:12px; letter-spacing:0.03em; color:#A3A3A6;
+  background:rgba(11,11,12,0.78); border:1px solid #2A2A2D; border-radius:3px; padding:5px 10px; font-variant-numeric:tabular-nums; line-height:1.35; white-space:pre;}
+.tag span{color:#C6F432; font-weight:700; margin-right:10px;}
+.tag b{color:#fff; font-weight:500;}
+.note{position:absolute; font-family:"JetBrains Mono",monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:#C6F432; opacity:.9;}
+/* thermal scale: the same ramp the mesh uses, with the paper's autoignition band */
+.scale{position:absolute; left:1232px; top:44px; width:10px; height:120px; border:1px solid rgba(255,255,255,0.14); border-radius:2px;}
+.scale i{position:absolute; left:-4px; right:-4px; border:1px solid #C6F432; border-radius:2px;}
+.scale-lbl{position:absolute; left:1156px; width:68px; text-align:right; font-family:"JetBrains Mono",monospace; font-size:10.5px; color:#A3A3A6; white-space:nowrap;}
+.scale-lbl.band{color:#C6F432;}
+/* section detail inset, bottom left: a drawing-style A-A of the runner wall */
+.ov .hatch{stroke:#fff; stroke-opacity:0.55; stroke-width:1;}
+.ov .ring{fill:none; stroke:#fff; stroke-width:1.2;}
+.ov .tbc{fill:rgba(216,205,178,0.9); stroke:none;}
+.ov .gas{fill:rgba(255,122,20,0.35); stroke:none;}
+.ov .lbl{font-family:"JetBrains Mono",monospace; font-size:10.5px; letter-spacing:0.1em; fill:#C6F432; font-weight:700;}
+/* title block, bottom right, like a drawing sheet */
+.tb{position:absolute; right:14px; bottom:14px; border-left:1px solid rgba(255,255,255,0.3); border-top:1px solid rgba(255,255,255,0.3); background:rgba(11,11,12,0.86); font-family:"JetBrains Mono",monospace; font-size:10.5px; color:#A3A3A6; display:grid; grid-template-columns:auto auto auto;}
+.tb div{padding:5px 12px 6px; border-right:1px solid rgba(255,255,255,0.14); border-bottom:1px solid rgba(255,255,255,0.14); min-width:92px;}
+.tb div:nth-child(3n){border-right:none;}
+.tb div:nth-last-child(-n+3){border-bottom:none;}
+.tb small{display:block; font-size:9px; letter-spacing:0.1em; text-transform:uppercase; color:#8A8A8D; margin-bottom:2px;}
+.tb b{color:#fff; font-weight:500; white-space:nowrap;}
+.tb .wide{grid-column:span 2;}
+.tb .lime b{color:#C6F432; font-weight:700;}
+</style>
+</head>
+<body>
+<div id="host"><canvas></canvas><div class="viewer-tags"></div></div>
+<div class="sheet"><i style="left:-1px;top:33%;width:6px;height:1px"></i><i style="left:-1px;top:66%;width:6px;height:1px"></i><i style="right:-1px;top:33%;width:6px;height:1px"></i><i style="right:-1px;top:66%;width:6px;height:1px"></i><i style="top:-1px;left:25%;width:1px;height:6px"></i><i style="top:-1px;left:50%;width:1px;height:6px"></i><i style="top:-1px;left:75%;width:1px;height:6px"></i><i style="bottom:-1px;left:25%;width:1px;height:6px"></i><i style="bottom:-1px;left:50%;width:1px;height:6px"></i><i style="bottom:-1px;left:75%;width:1px;height:6px"></i></div>
+<svg class="ov" id="ov"></svg>
+<div id="tags"></div>
+<div class="copy">
+  <p class="kicker">Hot-surface ignition, 1D thermal model</p>
+  <h1>HEFP</h1>
+  <p class="sub">Does the exhaust manifold get hot enough to ignite leaked oil? A live solver in the browser, same equations as the paper.</p>
+  <p class="cmd"><b>$ npm test</b><span>veer-sanghvi.github.io/HEFP</span></p>
+</div>
+<div class="scale" id="scale"><i id="band"></i></div>
+<div id="scale-labels"></div>
+<div class="tb" id="tb"></div>
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.min.js", "three/addons/": "../../../vendor/three/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { buildScene, tempToColor } from "../../../scene-3d.js";
+
+const host = document.getElementById("host");
+const api = buildScene(host);
+// the scene sizes its own camera for the live viewer card; the resize observer fires once, then the sheet framing below wins
+await new Promise((r) => setTimeout(r, 500));
+const { camera, renderer, scene, parts } = api;
+// a part drawing of the manifold alone: the engine context the live viewer shows around it is hidden
+const HIDE = ["Engine block", "Cylinder head", "Valve cover", "Manifold gasket", "Heat shield", "Oil leak path", "Exhaust port 1", "Exhaust port 2", "Exhaust port 3", "Exhaust port 4"];
+parts.forEach((p) => { if (HIDE.includes(p.name)) p.group.visible = false; });
+const TARGET = new THREE.Vector3(40, 190, 160);          // the manifold, not the whole engine
+const DIR = new THREE.Vector3(0.4, 0.6, 0.69).normalize();
+camera.fov = 23;
+camera.position.copy(TARGET).addScaledVector(DIR, 1430);
+camera.lookAt(TARGET);
+camera.setViewOffset(1280, 400, -100, 54, 1280, 400);   // slide the assembly right, clear of the copy
+camera.updateProjectionMatrix();
+renderer.setPixelRatio(2);
+const draw = () => renderer.render(scene, camera);
+draw();
+await new Promise((r) => setTimeout(r, 2600));          // reflections land in an idle task
+draw();
+
+// thermal scale: ramp from the scene, band from the paper (311 to 450 deg C)
+const T_MIN = 20, T_MAX = 800, HAZ = [311, 450];
+const stops = [20, 150, 311, 450, 600, 800].map((T) => `#${tempToColor(T).getHexString()} ${(((T - T_MIN) / (T_MAX - T_MIN)) * 100).toFixed(1)}%`);
+document.getElementById("scale").style.background = `linear-gradient(to top, ${stops.join(", ")})`;
+const pct = (T) => (T - T_MIN) / (T_MAX - T_MIN);
+const band = document.getElementById("band");
+band.style.bottom = `${pct(HAZ[0]) * 100}%`; band.style.height = `${(pct(HAZ[1]) - pct(HAZ[0])) * 100}%`;
+const labels = document.getElementById("scale-labels");
+[[800, "800 °C"], [450, "450"], [311, "311"], [20, "20"]].forEach(([T, s]) => {
+  const d = document.createElement("div"); d.className = "scale-lbl" + (HAZ.includes(T) ? " band" : "");
+  d.style.top = `${44 + 120 * (1 - pct(T)) - 7}px`; d.textContent = s; labels.appendChild(d);
+});
+const bl = document.createElement("div"); bl.className = "scale-lbl band"; bl.style.top = "170px"; bl.style.left = "1066px"; bl.style.width = "176px";
+bl.textContent = "311 to 450 autoignition band"; labels.appendChild(bl);
+
+// callouts: anchors and value strings come from the scene's own parts and tag elements
+const tagText = {};
+host.querySelectorAll(".viewer-tag").forEach((el) => { tagText[el.dataset.part] = el.lastElementChild.textContent; });
+const ov = document.getElementById("ov"), tags = document.getElementById("tags");
+const svg = (tag, attrs) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) n.setAttribute(k, attrs[k]); ov.appendChild(n); return n; };
+const v = new THREE.Vector3();
+const screenOf = (name) => { parts.find((q) => q.name === name).anchor.getWorldPosition(v).project(camera); return [(v.x * 0.5 + 0.5) * 1280, (-v.y * 0.5 + 0.5) * 400]; };
+
+// section detail A-A: the runner wall ring, same proportions as the scene's cutaway (wall at true
+// thickness, TBC ten times thicker), drawn not to scale in the sheet's bottom-left corner
+const SX = 108, SY = 332, R_OUT = 40, WALL = 6, TBC = 0.35 * 10, PX = R_OUT / 23; // px per mm of the scene's runner radius
+const rIn = R_OUT - WALL * PX, rTbc = rIn - TBC * PX;
+svg("circle", { class: "gas", cx: SX, cy: SY, r: rTbc });
+svg("path", { class: "tbc", d: `M${SX + rIn},${SY} A${rIn},${rIn} 0 1 0 ${SX - rIn},${SY} A${rIn},${rIn} 0 1 0 ${SX + rIn},${SY} Z M${SX + rTbc},${SY} A${rTbc},${rTbc} 0 1 1 ${SX - rTbc},${SY} A${rTbc},${rTbc} 0 1 1 ${SX + rTbc},${SY} Z`, "fill-rule": "evenodd" });
+const clip = svg("clipPath", { id: "wallclip" });
+clip.innerHTML = `<path d="M${SX + R_OUT},${SY} A${R_OUT},${R_OUT} 0 1 0 ${SX - R_OUT},${SY} A${R_OUT},${R_OUT} 0 1 0 ${SX + R_OUT},${SY} Z M${SX + rIn},${SY} A${rIn},${rIn} 0 1 1 ${SX - rIn},${SY} A${rIn},${rIn} 0 1 1 ${SX + rIn},${SY} Z" clip-rule="evenodd"/>`;
+for (let d = -R_OUT * 2; d <= R_OUT * 2; d += 5) svg("line", { class: "hatch", "clip-path": "url(#wallclip)", x1: SX + d - R_OUT, y1: SY - R_OUT, x2: SX + d + R_OUT, y2: SY + R_OUT });
+svg("circle", { class: "ring", cx: SX, cy: SY, r: R_OUT });
+svg("circle", { class: "ring", cx: SX, cy: SY, r: rIn });
+const t = svg("text", { class: "lbl", x: SX - R_OUT, y: SY - R_OUT - 10 }); t.textContent = "SECTION A-A · NTS";
+// wall and TBC pointers off the ring, then the callouts beside it
+const CALLS = [
+  { part: "Section A-A", label: "WALL / TBC", x: 180, y: 294, at: [SX + (R_OUT + rIn) / 2 * 0.71, SY - (R_OUT + rIn) / 2 * 0.71] },
+  { part: "Gas side", label: "GAS SIDE", x: 180, y: 322, at: [SX + rTbc * 0.5, SY - rTbc * 0.2] },
+  { part: "Air side", label: "AIR SIDE", x: 180, y: 350, at: [SX + R_OUT * 0.6, SY + R_OUT * 0.8] },
+  { part: "Runner", label: "RUNNER WALL", x: 1000, y: 196, pre: "Ts " },
+];
+// the cut on the model points at the detail, like a section mark
+{ const [ax, ay] = screenOf("Section A-A"); svg("polyline", { points: `${ax},${ay} 560,${ay} 560,306 522,306`, fill: "none" }); svg("circle", { cx: ax, cy: ay, r: 3.5 }); }
+for (const c of CALLS) {
+  const [ax, ay] = c.at || screenOf(c.part);
+  const el = document.createElement("div");
+  el.className = "tag"; el.style.left = `${c.x}px`; el.style.top = `${c.y}px`;
+  el.innerHTML = `<span>${c.label}</span><b>${c.pre || ""}${tagText[c.part]}</b>`;
+  tags.appendChild(el);
+  const r = el.getBoundingClientRect();
+  const fromLeft = ax < r.left;
+  const sx = fromLeft ? r.left - 2 : (ax > r.right ? r.right + 2 : r.left + r.width / 2);
+  const sy = (ax >= r.left && ax <= r.right) ? (ay < r.top ? r.top - 2 : r.bottom + 2) : r.top + r.height / 2;
+  svg("line", { x1: sx, y1: sy, x2: ax, y2: ay });
+  svg("circle", { cx: ax, cy: ay, r: 3.5 });
+}
+
+document.getElementById("tb").innerHTML = `
+  <div class="wide"><small>Title</small><b>4-into-1 exhaust manifold, Section A-A</b></div>
+  <div class="lime"><small>Case</small><b>${tagText["Runner"].replace(" °C", "")} °C, TBC</b></div>
+  <div><small>Material</small><b>cast iron, TBC</b></div>
+  <div><small>Units</small><b>mm, µm, °C, W/m²K</b></div>
+  <div><small>Scale</small><b>NTS, TBC 10x</b></div>
+  <div><small>Paper</small><b>TFEC-2027-66635</b></div>
+  <div><small>Drawn by</small><b>V. Sanghvi</b></div>
+  <div><small>Sheet</small><b>1 of 1</b></div>`;
+requestAnimationFrame(() => requestAnimationFrame(() => { document.body.dataset.ready = "1"; }));
+</script>
+</body>
+</html>
