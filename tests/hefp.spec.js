@@ -69,3 +69,45 @@ test.describe("HEFP thermal simulation", () => {
     await expect(page.locator("#conv-table tbody tr")).toHaveCount(10);
   });
 });
+
+test.describe("HEFP 3D scene", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".viewer-card").scrollIntoViewIfNeeded();
+    await expect(page.locator('#canvas-host-3d[data-scene="ready"]')).toBeAttached({ timeout: 20000 });
+  });
+
+  test("builds without page errors and labels every annotated part", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    await expect(page.locator(".viewer-tag")).toHaveCount(13);
+    await expect(page.locator('.viewer-tag[data-part="Runner"] b')).toContainText("477.5 °C");
+    await expect(page.locator('.viewer-tag[data-part="Section A-A"] b')).toContainText("wall 6.0 mm · TBC 350 µm");
+    expect(errors).toEqual([]);
+  });
+
+  test("bare / TBC toggle swaps the runner wall reading between the two solver cases", async ({ page }) => {
+    await page.locator('[data-case="bare"]').click();
+    await expect(page.locator('.viewer-tag[data-part="Runner"] b')).toContainText("484.1 °C");
+    await expect(page.locator('.viewer-tag[data-part="Section A-A"] b')).toContainText("bare");
+    await page.locator('[data-case="tbc"]').click();
+    await expect(page.locator('.viewer-tag[data-part="Runner"] b')).toContainText("477.5 °C");
+  });
+
+  test("scene colours follow the sliders live", async ({ page }) => {
+    await setSlider(page.locator("#Tgas"), 850);
+    await expect(page.locator('.viewer-tag[data-part="Gas side"] b')).toContainText("Tgas 850");
+    await expect(page.locator('.viewer-tag[data-part="Runner"] b')).not.toContainText("477.5");
+  });
+
+  test("exploded view toggles and the soak button still plays", async ({ page }) => {
+    const btn = page.locator("#toggle-explode");
+    await btn.click();
+    await expect(btn).toHaveAttribute("aria-pressed", "true");
+    await btn.click();
+    await expect(btn).toHaveAttribute("aria-pressed", "false");
+    await page.locator("#play-soak-3d").click();
+    await expect(page.locator("#play-soak-3d")).toBeDisabled();
+    await expect(page.locator("#play-soak-3d")).toBeEnabled({ timeout: 10000 });
+  });
+});
