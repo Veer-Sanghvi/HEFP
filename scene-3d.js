@@ -396,7 +396,7 @@ export function buildScene(host) {
   }
 
   // heat shield: a stamped stainless hood over the runners, drawn translucent so the runners stay visible
-  const shield = part({ name: "Heat shield", role: "stamped stainless sheet; blocks radiation from the runners toward the oil path and cover", anchor: [40, FACE_Y + 92, 288], explode: [0, 230, 120], temp: null, minor: true });
+  const shield = part({ name: "Heat shield", role: "shown for context; shielding is not modeled in this study, evaluate alongside coatings", anchor: [40, FACE_Y + 92, 288], explode: [0, 230, 120], temp: null, minor: true });
   {
     const g = new THREE.CylinderGeometry(112, 112, 284, 56, 1, true, 0, Math.PI * 0.58);
     g.rotateZ(Math.PI / 2);        // axis along x
@@ -555,34 +555,9 @@ export function buildScene(host) {
       case "Section A-A": return state.caseName === "tbc" ? `wall ${state.Lm.toFixed(1)} mm · TBC ${state.Lt.toFixed(0)} µm (×${TBC_MAG})` : `wall ${state.Lm.toFixed(1)} mm · bare`;
       case "Gas side": return `h₁ ${state.h1} W/m²K · Tgas ${state.Tgas.toFixed(0)} °C`;
       case "Air side": return `h₂ ${state.hOut} W/m²K · ε ${state.eps.toFixed(2)}`;
-      case "Heat shield": return "blocks radiation";
+      case "Heat shield": return "not modeled";
       default: return "coolant side";
     }
-  }
-  // drawing-style dimensions: feature points fa/fb, dimension line a/b, all in the manifold's frame (mm)
-  const DIMS = [
-    { fa: [-196, FACE_Y + 22, PORT_Z + 37], fb: [196, FACE_Y + 22, PORT_Z + 37], a: [-196, FACE_Y + 22, PORT_Z + 84], b: [196, FACE_Y + 22, PORT_Z + 84], text: "392 mm" },
-    { fa: [PORT_X[0], FACE_Y + 22, PORT_Z + 37], fb: [PORT_X[1], FACE_Y + 22, PORT_Z + 37], a: [PORT_X[0], FACE_Y + 22, PORT_Z + 58], b: [PORT_X[1], FACE_Y + 22, PORT_Z + 58], text: "90" },
-    { fa: [CUT_X - RUN_R, CUT_Y0 + CUT_LEN + 4, PORT_Z], fb: [CUT_X + RUN_R, CUT_Y0 + CUT_LEN + 4, PORT_Z], a: [CUT_X - RUN_R, CUT_Y0 + CUT_LEN + 4, PORT_Z + 62], b: [CUT_X + RUN_R, CUT_Y0 + CUT_LEN + 4, PORT_Z + 62], text: `Ø${RUN_R * 2}` },
-  ].map((d) => {
-    const mk = (tag) => leadersEl ? leadersEl.appendChild(document.createElementNS("http://www.w3.org/2000/svg", tag)) : null;
-    const g = { ...d, lines: [mk("line"), mk("line"), mk("line")], ticks: [mk("line"), mk("line")], label: mk("text") };
-    g.lines.concat(g.ticks).forEach((l) => l && l.setAttribute("class", "dim"));
-    if (g.label) { g.label.setAttribute("class", "dim-text"); g.label.textContent = d.text; }
-    return g;
-  });
-  const dTmp = new THREE.Vector3();
-  function project(arr, W, H) { dTmp.set(arr[0], arr[1], arr[2]).add(manifold.group.position).project(camera); return [(dTmp.x * 0.5 + 0.5) * W, (-dTmp.y * 0.5 + 0.5) * H]; }
-  function updateDims(W, H) {
-    DIMS.forEach((d) => {
-      if (!d.label) return;
-      const a = project(d.a, W, H), b = project(d.b, W, H), fa = project(d.fa, W, H), fb = project(d.fb, W, H);
-      const setL = (l, p, q) => { l.setAttribute("x1", p[0]); l.setAttribute("y1", p[1]); l.setAttribute("x2", q[0]); l.setAttribute("y2", q[1]); };
-      setL(d.lines[0], a, b); setL(d.lines[1], fa, a); setL(d.lines[2], fb, b);
-      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len * 4, ny = dx / len * 4;
-      setL(d.ticks[0], [a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]); setL(d.ticks[1], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]);
-      d.label.setAttribute("x", (a[0] + b[0]) / 2 + nx * 2.4); d.label.setAttribute("y", (a[1] + b[1]) / 2 + ny * 2.4 - 3);
-    });
   }
   function updateLabels() {
     tags.forEach((t) => { t.el.lastElementChild.textContent = valueText(t.p); });
@@ -600,7 +575,6 @@ export function buildScene(host) {
   function updateOverlay() {
     if (!tagsEl) return;
     const W = host.clientWidth, H = host.clientHeight;
-    updateDims(W, H);
     const screen = tags.map((t) => { t.p.anchor.getWorldPosition(vTmp).project(camera); return [(vTmp.x * 0.5 + 0.5) * W, (-vTmp.y * 0.5 + 0.5) * H]; });
     const pad = 16, tagH = tags[0].el.offsetHeight || 22, pitch = tagH + 6;
     const top = 14, bottom = H - 14 - tagH;
